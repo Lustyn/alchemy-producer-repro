@@ -1,31 +1,26 @@
+/// <reference types="@types/node" />
+
 import alchemy from "alchemy";
-import { Worker, Queue } from "alchemy/cloudflare";
+import { Queue, ReactRouter, Worker } from "alchemy/cloudflare";
 
-const app = await alchemy("alchemy-producer-repro");
+const app = await alchemy("alchemy-producer-repro-react-router");
 
-const remote = true;
-
-export const queue = await Queue("my-queue", {
-    dev: {
-        remote,
-    }
-});
-
-export const producer = await Worker("producer", {
-    entrypoint: "./producer.ts",
-    bindings: {
-        QUEUE: queue,
-    },
-});
+export const queue = await Queue("queue");
 
 export const consumer = await Worker("consumer", {
-    entrypoint: "./consumer.ts",
-    eventSources: [queue],
-    dev: {
-        remote,
-    }
+  entrypoint: "./workers/consumer.ts",
+  eventSources: [queue],
 });
 
-console.log(`Producer deployed at: ${producer.url}`);
-console.log(`Consumer deployed at: ${consumer.url}`);
+export const website = await ReactRouter("website", {
+  bindings: {
+    QUEUE: queue,
+  },
+  eventSources: [await Queue("dummy-queue")],
+});
+
+console.log({
+  url: website.url,
+});
+
 await app.finalize();
